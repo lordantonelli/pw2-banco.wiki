@@ -1,6 +1,8 @@
 Os _controllers_ são responsáveis ​​por lidar com requisições recebidas e retornar respostas ao cliente. Para tanto, as requisições recebidas passam por um mecanismo de roteamento, o qual é responsável por identificar qual _controller_ deve ser invocado para responder a solicitação. Em geral, _controllers_ tem ao menos uma rota associada.
 
-Em NestJS, os _controllers_ são classes que possuem a anotação (ou _decorator_) `@Controller()`. São essas anotações associam as classes aos metadados necessários, permitindo que o NestJS crie um mapa de roteamento para responder as solicitações dos usuários.
+## Estrutura base
+
+Em NestJS, os _controllers_ são classes que possuem a [anotação (ou _decorator_)](https://www.typescriptlang.org/pt/docs/handbook/Decorators.html) `@Controller()`. São essas anotações associam as classes aos metadados necessários, permitindo que o NestJS crie um mapa de roteamento para responder as solicitações dos usuários.
 
 Para criar um controlador usando a CLI, basta executar o comando:
 ```
@@ -57,8 +59,27 @@ export class CatsController {
 }
 ```
 
+Ao retorna uma resposta para a solicitação do cliente, o servidor envia junto um status. A configuração padrão no NestJS é retornar o código de status de resposta 200 para toda requisição em caso de sucesso, exceto para solicitações do tipo POST, as quais retornam o código 201. Esse comportamento padrão pode ser facilmente alterado ao adicionar a anotação `@HttpCode(...)` juntamente ao método que processará a requisição. Exemplo:
+
+```
+@Post()
+@HttpCode(204)
+create() {
+  return 'This action adds a new cat';
+}
+```
+
+Para saber mais sobre métodos HTTP e códigos de status, consulte: [https://developer.mozilla.org/pt-BR/docs/Web/HTTP](https://developer.mozilla.org/pt-BR/docs/Web/HTTP)
+
+O retorno da resposta ao cliente, em geral, é o que o método retorna de informação. Quando o método retorna um tipo primitivo JavaScript (por exemplo, `string`, `number`, `boolean`), o NestJS enviará o valor diretamente, sem qualquer tratamento. Entretanto, quando o método retorna um objeto ou array, este será serializado automaticamente para JSON.
+
 
 
 ## Rotas
 
-Como mencionado anteriormente, o acesso ao _controller_ e suas funcionalidades são feitas por meio de rotas. Para nomear uma rota que dê acesso ao _controller_, basta incluir um prefixo (nome do caminho) como parâmetro da anotação. Exemplo: `@Controller('cats')`. 
+Como mencionado anteriormente, o acesso ao _controller_ e suas funcionalidades são feitas por meio do sistema de roteamento (uso de rotas). Para nomear uma rota que dê acesso ao _controller_, basta incluir um prefixo (nome do caminho) como parâmetro da anotação. Exemplo:
+
+```
+@Controller('cats')
+export class CatsController { ... }
+```
