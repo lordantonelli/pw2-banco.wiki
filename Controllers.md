@@ -131,7 +131,7 @@ bootstrap();
 ### Observações
 
 Por fim, sobre o sistema de roteamento, alguns pontos são importantes serem destacados:
-* Quando não é fornecido qualquer prefixo de rota (independente do local), o NestJS assume como padrão o valor "" (vazio), não sendo considerado, portanto, para composição da rota completa;
+* Quando não é fornecido qualquer prefixo de rota (independente do local), o NestJS assume como padrão o valor `""` (vazio), não sendo considerado, portanto, para composição da rota completa;
 * Os prefixos da rota podem ser compostos, por exemplo `cats/adopted`;
 * O nome dos _controllers_ e métodos não possuem qualquer relação com a nomenclatura dos prefixos. De maneira geral, os prefixos apenas mapeiam os _controllers_ e métodos como uma espécie de alias no contexto de requisições HTTP.
 
