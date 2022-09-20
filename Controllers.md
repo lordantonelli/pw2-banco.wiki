@@ -117,10 +117,63 @@ bootstrap();
 
 ```
 
-É importante destacar que quando esse prefixo é utilizado, todas as rotas da aplicação iniciam-se por ele. Exemplo: `/v1/cats/favorite`.
+É importante destacar que quando esse prefixo é utilizado, todas as rotas da aplicação iniciam-se por ele. Exemplo: `/v1/cats/favorite`. Pode-se excluir rotas do prefixo global usando a seguinte instrução:
+
+```
+app.setGlobalPrefix('v1', {
+  exclude: [{ path: 'health', method: RequestMethod.GET }],
+});
+```
+
+Como alternativa, pode-se ainda especificar a rota como uma string (será aplicada a todos os métodos do _controller_):
+
+```
+app.setGlobalPrefix('v1', { exclude: ['cats'] });
+```
 
 
 ### Uso de prefixo em módulos
+
+Existem casos que pode ser necessário (e recomendável) definir um prefixo em um nível de módulo. Neste caso, todos os _controllers_ registrados dentro desse módulo passariam a ter este prefixo. Por exemplo, imagine uma aplicação REST que expõe várias rotas diferentes sendo usadas ​​por uma parte específica da aplicação, chamada "Dashboard". Nesse caso, em vez de repetir o prefixo dentro de cada controlador, pode-se utilizar um prefixo para o módulo `/dashboard` por meio do `RouterModule`:
+
+```
+@Module({
+  imports: [
+    DashboardModule,
+    RouterModule.register([
+      {
+        path: 'dashboard',
+        module: DashboardModule,
+      },
+    ]),
+  ],
+})
+export class AppModule {}
+```
+
+Além disso, é possível definir estruturas hierárquicas. Isso significa que cada prefixo de módulo pode ter prefixos filhos para outros módulos. Neste caso, os filhos herdarão o prefixo de seus pais. No exemplo a seguir, o módulo `AdminModule` é registrado como um módulo pai de `DashboardModule`e `MetricsModule`.
+
+```
+RouterModule.register([
+  {
+    path: 'admin',
+    module: AdminModule,
+    children: [
+      {
+        path: 'dashboard',
+        module: DashboardModule,
+      },
+      {
+        path: 'metrics',
+        module: MetricsModule,
+      },
+    ],
+  },
+]);
+```
+
+É importante ressaltar que para o caso de filhos, a rota completa é formada por toda a subárvore que dá acesso ao filho.
+
 
 
 
@@ -135,7 +188,9 @@ Por fim, sobre o sistema de roteamento, alguns pontos são importantes serem des
 * Os prefixos da rota podem ser compostos, por exemplo `cats/adopted`;
 * O nome dos _controllers_ e métodos não possuem qualquer relação com a nomenclatura dos prefixos. De maneira geral, os prefixos apenas mapeiam os _controllers_ e métodos como uma espécie de alias no contexto de requisições HTTP.
 
+Esquema de formação das rotas:
 
+XXXXXXXXXXXXX
 
 
 
