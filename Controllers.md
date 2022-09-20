@@ -83,3 +83,60 @@ Como mencionado anteriormente, o acesso ao _controller_ e suas funcionalidades s
 @Controller('cats')
 export class CatsController { ... }
 ```
+
+O mesmo também é aplicado ao mapeamento de rotas que dão acesso aos métodos do _controller_, ou seja, basta incluir um prefixo (nome do caminho) como parâmetro da anotação do tipo de requisição:
+
+```
+import { Controller, Get } from '@nestjs/common';
+
+@Controller('cats')
+export class CatsController {
+  @Get('favorite')
+  findAllFavorite(): string {
+    return 'This action returns all favorite cats';
+  }
+}
+```
+
+A rota final (completa) é uma composição de todos os prefixos declarados até chegar ao método. Para o caso do exemplo acima, a rota completa seria uma requisição do tipo `GET` para `/cats/favorite`. Entretanto, essa composição completa pode incluir outros prefixos, tais como os declarados para os módulos ou até mesmo o prefixo global.
+
+### Prefixo global
+
+Há casos que podem ser necessário a definição de um prefixo de rota global, como por exemplo, definir mapeamento para diferentes versões da API REST. Nesses casos, deve-se alterar o arquivo `main.ts`, para incluir tal prefixo `app.setGlobalPrefix('v1')`:
+
+```
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+  app.setGlobalPrefix('v1');
+  await app.listen(3000);
+}
+bootstrap();
+
+```
+
+É importante destacar que quando esse prefixo é utilizado, todas as rotas da aplicação iniciam-se por ele. Exemplo: `/v1/cats/favorite`.
+
+
+### Uso de prefixo em módulos
+
+
+
+### Uso de prefixo como parâmetro de rota
+
+
+
+### Observações
+
+Por fim, sobre o sistema de roteamento, alguns pontos são importantes serem destacados:
+* Quando não é fornecido qualquer prefixo de rota (independente do local), o NestJS assume como padrão o valor "" (vazio), não sendo considerado, portanto, para composição da rota completa;
+* Os prefixos da rota podem ser compostos, por exemplo `cats/adopted`;
+* O nome dos _controllers_ e métodos não possuem qualquer relação com a nomenclatura dos prefixos. De maneira geral, os prefixos apenas mapeiam os _controllers_ e métodos como uma espécie de alias no contexto de requisições HTTP.
+
+
+
+
+
+
