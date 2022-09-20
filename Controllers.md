@@ -1,3 +1,7 @@
+# Módulos
+
+# _Controllers_
+
 Os _controllers_ são responsáveis ​​por lidar com requisições recebidas e retornar respostas ao cliente. Para tanto, as requisições recebidas passam por um mecanismo de roteamento, o qual é responsável por identificar qual _controller_ deve ser invocado para responder a solicitação. Em geral, _controllers_ tem ao menos uma rota associada.
 
 ## Estrutura base
@@ -212,5 +216,14 @@ Esquema de formação das rotas:
 XXXXXXXXXXXXX
 
 
+## Validação de dados
 
 
+
+
+
+# _Services_
+
+
+
+# Persistência de dados
