@@ -172,7 +172,7 @@ RouterModule.register([
 ]);
 ```
 
-É importante ressaltar que para o caso de filhos, a rota completa é formada por toda a subárvore que dá acesso ao filho.
+É importante ressaltar que para o caso de filhos, a rota completa é formada por toda a subárvore que dá acesso ao filho. Além disso, a instrução do `RouterModule` deve ser utilizada somente no módulo principal da aplicação (o que foi declarado no arquivo `main.ts`).
 
 
 
