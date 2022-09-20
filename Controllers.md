@@ -179,6 +179,25 @@ RouterModule.register([
 
 ### Uso de prefixo como parâmetro de rota
 
+Os prefixos de rotas podem ser utilizados para compor as informações da requisição do cliente. Por exemplo, em geral uma rota para visualizar um registro específico requer que seja informado algum identificador, por exemplo: `/cats/2`. Em termos de programação, fica inviável criar uma rota para cada identificador. Portanto, para esses casos, as rotas são compostas por parâmetros.
+
+Os parâmetros de rotas são formados por prefixos (os quais seguem a nomenclatura de declaração de variável) precedidos por dois-pontos `:`. No caso do exemplo acima, a rota completa seria `/cats/:id`. Dessa forma, o cliente utiliza essa mesma rota, independentemente, de qual o registro ele quer solicitar, sendo o método responsável por recuperar a informação da rota e processar a requisição de acordo com o identificar passado.
+
+Os prefixos de parâmetros podem ser utilizados para compor o prefixo de rota em qualquer nível da aplicação, incluindo o uso em conjunto com os prefixos clássicos. A seguir tem-se um exemplo completo de _controller_ com uso de prefixo de parâmetro.
+
+```
+import { Controller, Get } from '@nestjs/common';
+
+@Controller('cats')
+export class CatsController {
+  @Get(':id')
+  findOne(@Param() params): string {
+    console.log(params.id);
+    return `This action returns a #${params.id} cat`;
+  }
+}
+```
+
 
 
 ### Observações
