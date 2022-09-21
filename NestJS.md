@@ -276,14 +276,16 @@ export class CatsController {
 As anotações `@Body()`, `@Param()` e `@Query()`, como visto acima, podem receber um parâmetro, o qual identifica qual é a informação específica a ser retornada. Caso o parâmetro não seja fornecido, as anotações retornarão o objeto completo associado ao contexto de cada uma.
 
 
-## Validação de dados
-
-
-
 
 ## Observações
 
 Para maiores informações, consulte a [documentação oficial](https://docs.nestjs.com/controllers).
+
+
+
+# Validação de dados
+
+
 
 
 
