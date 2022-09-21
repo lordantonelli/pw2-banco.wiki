@@ -166,5 +166,26 @@ create(createBankBranchDto: CreateBankBranchDto): Promise<BankBranch> {
 
 ### 5. Implementar o método para recuperar as informações de um registro específico
 
+Este método recebe um identificador (ID) como parâmetro, o qual deve ser utilizado para localizar o registro na base de dados. Para localizar o registro, utiliza-se o método estático `.findOndeBy()` da classe `BankBranchs`. Como as funções de acesso ao banco de dados são assíncronas, precisamos esperar a localização do registro utilizando a instrução `await`. Após a execução da consulta, se nada for localizado, o valor `null` será retornado, o qual precisa ser tratado para gerar uma exceção de registro não localizado. Caso contrário, o objeto encontrado é retornado pelo método de busca do _service_.
 
+```
+async findOne(id: number) {
+  const bankBranch = await BankBranch.findOneBy({ id });
+
+  if (!bankBranch) {
+    throw new RecordNotFoundException();
+  }
+
+  return bankBranch;
+}
+```
+
+Antes de finalizar, precisa-se alterar o método de busca no _controller_ para incluir a validação do parâmetro:
+
+```
+@Get(':id')
+findOne(@Param('id', ParseIntPipe) id: number) {
+  return this.bankBranchsService.findOne(id);
+}
+```
 
