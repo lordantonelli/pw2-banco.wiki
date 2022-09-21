@@ -115,6 +115,8 @@ export class CreateBankBranchDto {
 
 ### 3. Implementar o método para criação de registros
 
+Neste método, cria-se um novo objeto do tipo `BankBranch` para incluir os dados enviados pela requisição do usuário. Além das informações do DTO, será necessário informar também que a agência em criação está ativa. Por fim, basta invocar o método `.save()` para persistir a instância do objeto na base de dados.
+
 ```
 create(createBankBranchDto: CreateBankBranchDto): Promise<BankBranch> {
   const bankBranch: BankBranch = new BankBranch();
