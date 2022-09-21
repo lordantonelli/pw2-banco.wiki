@@ -1,6 +1,6 @@
 # Módulos
 
-Módulos são classes utilizadas para organizar a estrutura da aplicação. 
+Módulos são classes utilizadas para organizar a estrutura da aplicação.
 
 ## Estrutura base
 
@@ -31,7 +31,9 @@ export class CatsModule {}
 ```
  A última coisa que precisa ser feita é importar este módulo para o módulo raiz (o `AppModule`, definido no arquivo `app.module.ts`).
 
+## Observações
 
+Para maiores informações, consulte a [documentação oficial](https://docs.nestjs.com/modules).
 
 
 # _Controllers_
@@ -276,6 +278,12 @@ As anotações `@Body()`, `@Param()` e `@Query()`, como visto acima, podem receb
 
 ## Validação de dados
 
+
+
+
+## Observações
+
+Para maiores informações, consulte a [documentação oficial](https://docs.nestjs.com/controllers).
 
 
 
