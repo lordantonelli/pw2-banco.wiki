@@ -1,5 +1,39 @@
 # Módulos
 
+Módulos são classes utilizadas para organizar a estrutura da aplicação. 
+
+## Estrutura base
+
+A declaração dessas classes são acompanhadas da anotação `@Module()`, a qual conterá todos os metadados necessários para gerência do módulo em questão. 
+
+Cada aplicação tem ao menos um módulo (módulo raiz), o qual é o ponto de partida que o NestJS utiliza para construir o grafo da aplicação. Em outras palavas, é a partir do módulo raiz que é disponibilizada a estrutura de dados interna que o NestJS usa para resolver os relacionamentos e dependências do módulo e _providers_.
+
+A anotação `@Module()` recebe um único objeto cujas propriedades descrevem o módulo: 
+
+* `providers` - os provedores de serviços que serão instanciados pelo injetor de dependências e que podem ser compartilhados pelo menos neste módulo;
+* `controllers` - o conjunto de _controllers_ definidos neste módulo que devem ser instanciado;
+* `imports` - a lista de módulos importados que exportam os provedores de serviços que são necessários neste módulo;
+* `exports` - o subconjunto dos _providers_ que são fornecidos por este módulo e devem estar disponíveis em outros módulos que importam este módulo.
+
+
+Para criar um módulo usando a CLI, basta executar o comando:
+```
+$ nest g module cats
+```
+
+Este comando irá gerar o arquivo `cats.module.ts`:
+
+```
+import { Module } from '@nestjs/common';
+
+@Module({})
+export class CatsModule {}
+```
+ A última coisa que precisa ser feita é importar este módulo para o módulo raiz (o `AppModule`, definido no arquivo `app.module.ts`).
+
+
+
+
 # _Controllers_
 
 Os _controllers_ são responsáveis ​​por lidar com requisições recebidas e retornar respostas ao cliente. Para tanto, as requisições recebidas passam por um mecanismo de roteamento, o qual é responsável por identificar qual _controller_ deve ser invocado para responder a solicitação. Em geral, _controllers_ tem ao menos uma rota associada.
