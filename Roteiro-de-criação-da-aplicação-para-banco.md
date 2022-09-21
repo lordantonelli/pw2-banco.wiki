@@ -224,3 +224,4 @@ remove(@Param('id', ParseIntPipe) id: number) {
   return this.bankBranchsService.remove(id);
 }
 ```
+
