@@ -71,6 +71,7 @@ Aqui serão incluídas todas as propriedades para caracterizar uma agência banc
 ```
 import { BaseEntity, Column, CreateDateColumn, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 
+@Entity()
 export class BankBranch extends BaseEntity {
   @PrimaryGeneratedColumn()
   id: number;
@@ -92,5 +93,35 @@ export class BankBranch extends BaseEntity {
 }
 ```
 
+### 3. Implementar as regras de validação do DTO do método de criação de registros
+
+Na criação de novos registros serão solicitados apenas os dados de "Nome" e "Código" da agência bancária.
+
+```
+import { IsInt, IsPositive, IsString, Min, MinLength } from 'class-validator';
+
+export class CreateBankBranchDto {
+  @IsString()
+  @MinLength(3)
+  name: string;
+
+  @IsInt()
+  @IsPositive()
+  @Min(1)
+  code: number;
+}
+
+```
+
 ### 3. Implementar o método para criação de registros
 
+```
+create(createBankBranchDto: CreateBankBranchDto): Promise<BankBranch> {
+  const bankBranch: BankBranch = new BankBranch();
+  bankBranch.name = createBankBranchDto.name;
+  bankBranch.code = createBankBranchDto.code;
+  bankBranch.isActive = true;
+
+  return bankBranch.save();
+}
+```
