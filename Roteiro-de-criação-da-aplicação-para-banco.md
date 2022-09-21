@@ -169,7 +169,7 @@ create(createBankBranchDto: CreateBankBranchDto): Promise<BankBranch> {
 Este método recebe um identificador (ID) como parâmetro, o qual deve ser utilizado para localizar o registro na base de dados. Para localizar o registro, utiliza-se o método estático `.findOndeBy()` da classe `BankBranchs`. Como as funções de acesso ao banco de dados são assíncronas, precisamos esperar a localização do registro utilizando a instrução `await`. Após a execução da consulta, se nada for localizado, o valor `null` será retornado, o qual precisa ser tratado para gerar uma exceção de registro não localizado. Caso contrário, o objeto encontrado é retornado pelo método de busca do _service_.
 
 ```
-async findOne(id: number) {
+async findOne(id: number): Promise<BankBranch> {
   const bankBranch = await BankBranch.findOneBy({ id });
 
   if (!bankBranch) {
@@ -189,3 +189,28 @@ findOne(@Param('id', ParseIntPipe) id: number) {
 }
 ```
 
+
+### 6. Implementar o método para remover um registro específico
+
+Este método recebe um identificador (ID) como parâmetro, o qual deve ser utilizado para remover o registro na base de dados. Para executar a operação de remoção do registro, utiliza-se o método estático `.delete()` da classe `BankBranchs`. Como as funções de acesso ao banco de dados são assíncronas, precisamos esperar a localização do registro utilizando a instrução `await`. Após a execução da consulta, será retornado um objeto que contém a propriedade `affected`, a qual traz a informação da quantidade de registros afetados na operação. Se nada for localizado, tal propriedade trará o valor 0, o qual precisa ser tratado para gerar uma exceção de registro não localizado. Caso contrário, o objeto foi removido da base de dados e um valor booleano `true` é retornado.
+
+```
+async remove(id: number): Promise<boolean> {
+  const bankBranch = await BankBranch.delete(id);
+
+  if (!bankBranch?.affected) {
+    throw new RecordNotFoundException();
+  }
+
+  return true;
+}
+```
+
+Antes de finalizar, precisa-se alterar o método de busca no _controller_ para incluir a validação do parâmetro:
+
+```
+@Delete(':id')
+remove(@Param('id', ParseIntPipe) id: number) {
+  return this.bankBranchsService.remove(id);
+}
+```
