@@ -216,6 +216,30 @@ Esquema de formação das rotas:
 XXXXXXXXXXXXX
 
 
+## Acesso às informações da requisição
+
+Requisições geralmente envolve o envio de dados por parte do cliente, seja na própria URL ou no corpo (`body`) da requisição. O NestJS fornece diversas anotações para recuperar tais informações, sendo as mais usuais:
+
+* `@Param(key?: string)` - Possibilita o acesso aos parâmetros da requisição, ou seja, as informações associadas na rota;
+* `@Body(key?: string)` - Possibilita o acesso às informações enviadas no corpo da requisição, em geral com o método POST ou PUT;
+* `@Query(key?: string)` - Possibilita o acesso aos dados complementares da URL, ou seja as informações após o ponto de interrogação `?`;
+* `@Ip()` - Possibilita o acesso ao endereço IP do usuário que fez a requisição.
+
+O uso dessas anotações devem estar associadas aos parâmetros do método do _controller_. Exemplo:
+
+```
+@Controller('cats')
+export class CatsController {
+  @Get(':id')
+  find(@Param('id') id: string): string {
+    return 'This action returns a specific cat';
+  }
+}
+```
+
+As anotações `@Body()`, `@Param()` e `@Query()`, como visto acima, podem receber um parâmetro, o qual identifica qual é a informação específica a ser retornada. Caso o parâmetro não seja fornecido, as anotações retornarão o objeto completo associado ao contexto de cada uma.
+
+
 ## Validação de dados
 
 
