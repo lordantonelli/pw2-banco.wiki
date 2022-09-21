@@ -156,7 +156,6 @@ export class CreateBankBranchDto {
   @Min(1)
   code: number;
 }
-
 ```
 
 ### 5. Implementar o método para criação de registros
@@ -202,7 +201,7 @@ findOne(@Param('id', ParseIntPipe) id: number) {
 
 ### 7. Implementar o método para remover um registro específico
 
-Este método recebe um identificador (ID) como parâmetro, o qual deve ser utilizado para remover o registro na base de dados. Para executar a operação de remoção do registro, utiliza-se o método estático `.delete()` do repositório. Como as funções de acesso ao banco de dados são assíncronas, precisamos esperar a localização do registro utilizando a instrução `await`. Após a execução da consulta, será retornado um objeto que contém a propriedade `affected`, a qual traz a informação da quantidade de registros afetados na operação. Se nada for localizado, tal propriedade trará o valor 0, o qual precisa ser tratado para gerar uma exceção de registro não localizado. Caso contrário, o objeto foi removido da base de dados e um valor booleano `true` é retornado.
+Este método recebe um identificador (ID) como parâmetro, o qual deve ser utilizado para remover o registro na base de dados. Para executar a operação de remoção do registro, utiliza-se o método `.delete()` do repositório. Como as funções de acesso ao banco de dados são assíncronas, precisamos esperar a localização do registro utilizando a instrução `await`. Após a execução da consulta, será retornado um objeto que contém a propriedade `affected`, a qual traz a informação da quantidade de registros afetados na operação. Se nada for localizado, tal propriedade trará o valor 0, o qual precisa ser tratado para gerar uma exceção de registro não localizado. Caso contrário, o objeto foi removido da base de dados e um valor booleano `true` é retornado.
 
 ```
 async remove(id: number): Promise<boolean> {
@@ -216,7 +215,7 @@ async remove(id: number): Promise<boolean> {
 }
 ```
 
-Antes de finalizar, precisa-se alterar o método de busca no _controller_ para incluir a validação do parâmetro:
+Antes de finalizar, precisa-se alterar o método de remoção no _controller_ para incluir a validação do parâmetro:
 
 ```
 @Delete(':id')
@@ -224,4 +223,51 @@ remove(@Param('id', ParseIntPipe) id: number) {
   return this.bankBranchsService.remove(id);
 }
 ```
+
+
+### 8. Implementar as regras de validação do DTO do método de edição de registros
+
+Na edição de registros, além das informações solicitadas para criação, será permitido informar se a agência bancária está ativa ou inativa.
+
+```
+import { PartialType } from '@nestjs/mapped-types';
+import { IsBoolean, IsOptional } from 'class-validator';
+
+import { CreateBankBranchDto } from './create-bank-branch.dto';
+
+export class UpdateBankBranchDto extends PartialType(CreateBankBranchDto) {
+  @IsBoolean()
+  @IsOptional()
+  isActive?: boolean;
+}
+```
+
+
+### 9. Implementar o método para edição de um registro específico
+
+Este método recebe um identificador (ID) como parâmetro, o qual deve ser utilizado para encontrar o registro na base de dados a ser editado. Para executar a operação de edição do registro, utiliza-se o método `.update()` do repositório, o qual recebe como parâmetro: o ID a ser editado e um objeto com as propriedades que serão alteradas.
+
+Como as funções de acesso ao banco de dados são assíncronas, precisamos esperar a conclusão da operação por meio da instrução `await`. Após a alteração do registro, busca-se o dado na base, de modo a retornar o registro com as informações atualizadas para o usuário. Se nada for localizado, o valor `null` será retornado, o qual precisa ser tratado para gerar uma exceção de registro não localizado. Caso contrário, o objeto encontrado é retornado pelo método de busca do _service_.
+
+```
+async update(id: number, updateBankBranchDto: UpdateBankBranchDto): Promise<BankBranch> {
+  await this.repository.update(id, updateBankBranchDto);
+  const bankBranch = await this.repository.findOneBy({ id });
+  if (!bankBranch) {
+    throw new RecordNotFoundException();
+  }
+
+  return bankBranch;
+}
+```
+
+Antes de finalizar, precisa-se alterar o método de edição no _controller_ para incluir a validação do parâmetro:
+
+```
+@Patch(':id')
+update(@Param('id', ParseIntPipe) id: number, @Body() updateBankBranchDto: UpdateBankBranchDto) {
+  return this.bankBranchsService.update(id, updateBankBranchDto);
+}
+```
+
 
