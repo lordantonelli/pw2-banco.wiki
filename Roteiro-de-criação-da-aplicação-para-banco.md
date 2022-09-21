@@ -6,6 +6,42 @@
 npm i --save class-validator class-transformer
 ```
 
+### 2. Criar exceção para registros não encontrados
+
+Primeiramente, é preciso configurar o arquivo `tsconfig.json` para mapear a importação das classes de exceção. Para tanto, deve incluir as seguintes configurações:
+
+```
+{
+  "compilerOptions": {
+    ...
+    "paths": {
+      "@exceptions": ["src/exceptions"],
+      "@exceptions/*": ["src/exceptions/*"]
+    }
+  }
+}
+```
+
+Em seguida, cria-se a pasta `exceptions` dentro do diretório `src/` para armazenar todas as exceções customizadas da aplicação. Por fim, cria-se a exceção para registros não encontrados na base de dados:
+
+```
+import { HttpException, HttpStatus } from '@nestjs/common';
+
+export class RecordNotFoundException extends HttpException {
+  constructor() {
+    super('Record not found', HttpStatus.NOT_FOUND);
+  }
+}
+
+```
+
+Para facilitar a importação futura das exceções, recomenda-se a criação de um arquivo `index.ts` dentro do diretório `exceptions/` para exportar todas as exceções que existem na pasta. Exempo:
+
+```
+export * from './record-not-found.exception';
+```
+
+
 # Configurar o banco de dados
 
 ### 1. Instalar as dependências necessárias
@@ -45,7 +81,7 @@ export class AppModule {}
 
 
 
-# Funcionalidade de Agências
+# Funcionalidade de Agências Bancárias
 
 ### 1. Criar a estrutura de arquivos para gerência (CRUD) de agências
 
@@ -113,7 +149,7 @@ export class CreateBankBranchDto {
 
 ```
 
-### 3. Implementar o método para criação de registros
+### 4. Implementar o método para criação de registros
 
 Neste método, cria-se um novo objeto do tipo `BankBranch` para incluir os dados enviados pela requisição do usuário. Além das informações do DTO, será necessário informar também que a agência em criação está ativa. Por fim, basta invocar o método `.save()` para persistir a instância do objeto na base de dados.
 
@@ -127,3 +163,8 @@ create(createBankBranchDto: CreateBankBranchDto): Promise<BankBranch> {
   return bankBranch.save();
 }
 ```
+
+### 5. Implementar o método para recuperar as informações de um registro específico
+
+
+
