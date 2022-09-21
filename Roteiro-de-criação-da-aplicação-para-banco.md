@@ -1,3 +1,11 @@
+# Configurações gerais
+
+### 1. Instalar as dependências de validação
+
+```
+npm i --save class-validator class-transformer
+```
+
 # Configurar o banco de dados
 
 ### 1. Instalar as dependências necessárias
@@ -20,7 +28,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
   imports: [
     TypeOrmModule.forRoot({
       type: 'sqlite',
-      database: 'bancoDB',
+      database: 'database/banco',
       entities: [__dirname + '/**/*.entity.{.ts,.js}'],
       synchronize: true,
     }),
@@ -83,3 +91,6 @@ export class BankBranch extends BaseEntity {
   lastUpdated: Date
 }
 ```
+
+### 3. Implementar o método para criação de registros
+
