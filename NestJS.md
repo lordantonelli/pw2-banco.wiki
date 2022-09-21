@@ -77,7 +77,7 @@ export class AppModule {}
 Como toda classe, os _controllers_ devem disponibilizar métodos para acesso às suas funcionalidades, sendo estes invocados quando o cliente faz alguma requisição ao servidor. Portanto, todo método que responda às requisições devem possuir uma anotação pertinente ao tipo de requisição HTTP realizada. As mais comuns são:
 * `@Get()` - Método HTTP utilizado para retornar dados ao cliente. Ex.: listagens ou registros específicos;
 * `@Post()` - Método HTTP utilizado para receber dados e armazenar no servidor. Ex.: novos cadastros;
-* `@Put()` - Método HTTP utilizado para receber dados e atualizar os registros a partir das informações recebidas. Ex.: Edição de registros;
+* `@Patch()` - Método HTTP utilizado para receber dados e atualizar os registros a partir das informações recebidas. Ex.: Edição de registros;
 * `@Delete()` - Método HTTP utilizado para remoção de informações do servidor. Ex.: deletar registros.
 
 Lembrando que as anotações devem preceder a assinatura do método correspondente:
