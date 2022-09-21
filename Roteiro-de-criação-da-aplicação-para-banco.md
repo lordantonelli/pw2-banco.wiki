@@ -6,7 +6,13 @@
 npm i --save class-validator class-transformer
 ```
 
-### 2. Criar exceção para registros não encontrados
+### 2. Instalar dependência para realizar paginação de registros
+
+```
+npm i nestjs-typeorm-paginate
+```
+
+### 3. Criar exceção para registros não encontrados
 
 Primeiramente, é preciso configurar o arquivo `tsconfig.json` para mapear a importação das classes de exceção. Para tanto, deve incluir as seguintes configurações:
 
@@ -267,6 +273,40 @@ Antes de finalizar, precisa-se alterar o método de edição no _controller_ par
 @Patch(':id')
 update(@Param('id', ParseIntPipe) id: number, @Body() updateBankBranchDto: UpdateBankBranchDto) {
   return this.bankBranchsService.update(id, updateBankBranchDto);
+}
+```
+
+
+
+### 10. Implementar o método para listar os registros
+
+Para implementar esse método, deve-se alterar a passagem de parâmetros, de modo a receber as informações para filtragem e paginação dos dados. Assim, deve-se incluir os seguintes parâmentro:
+* `options: IPaginationOptions` - parâmetro obrigatório que contém as informações para paginação da listagem;
+* `search?: string` - parâmetro opcional que contém a _string_ de busca para filtrar os dados a serem retornados.
+
+No caso deste método, o repositório será utilizado apenas como parâmetro da função `paginate()`, a qual recebe também as informações de paginação e o filtro dos dados.
+
+```
+findAll(options: IPaginationOptions, search?: string): Promise<Pagination<BankBranch>> {
+  const where: FindOptionsWhere<BankBranch> = {};
+  if (search) {
+    where.name = ILike(`%${search}%`);
+  }
+
+  return paginate<BankBranch>(this.repository, options, { where });
+}
+```
+
+Antes de finalizar, precisa-se alterar o método de listagem no _controller_ para recuperar as informações de filtragem e paginação das informações:
+
+```
+@Get()
+findAll(
+  @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number = 1,
+  @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number = 10,
+  @Query('search') search: string,
+) {
+  return this.bankBranchsService.findAll({ page, limit }, search);
 }
 ```
 
