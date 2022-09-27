@@ -26,5 +26,31 @@ Comando para instalar tudo ao mesmo tempo:
 npm i -D @types/passport-jwt @types/passport-local @types/bcrypt
 ```
 
+## Criação do módulo de autenticação
+
+De modo a organizar os arquivos que irão compor o sistema de autenticação, faz-se necessário a criação de um módulo específico:
+
+```
+nest g module auth
+```
+
+
+## CRUD de usuários
+
+Para que haja um sistema de autenticação, é necessário que se tenha usuários cadastrados no sistema. Para tanto, deve-se gerar um módulo para gerência dos usuários:
+
+```
+nest g resource auth/users --no-spec
+```
+
+
+
+
+
+
+
+
+
+
 
 
