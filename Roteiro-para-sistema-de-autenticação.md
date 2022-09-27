@@ -1,4 +1,5 @@
-## Dependências de produção
+# Configurações gerais
+### 1. Instalar as dependências de produção
 
 * `passport` -> biblioteca que implementa um _middleware_ de autenticação
 * `passport-jwt` -> estratégia de autenticação [JWT](https://jwt.io/)
@@ -13,7 +14,7 @@ Comando para instalar tudo ao mesmo tempo:
 npm i @nestjs/passport @nestjs/jwt bcrypt passport passport-jwt passport-local
 ```
 
-## Dependências de desenvolvimento
+### 2. Instalar as dependências de desenvolvimento
 
 As bibliotecas abaixo auxiliam no fornecimento de tipagem de dados para auxiliar o IDE.
 
@@ -26,7 +27,7 @@ Comando para instalar tudo ao mesmo tempo:
 npm i -D @types/passport-jwt @types/passport-local @types/bcrypt
 ```
 
-## Criação do módulo de autenticação
+# Preparar o módulo de autenticação
 
 De modo a organizar os arquivos que irão compor o sistema de autenticação, faz-se necessário a criação de um módulo específico:
 
@@ -35,15 +36,28 @@ nest g module auth
 ```
 
 
-## CRUD de usuários
+# Funcionalidades de usuários
+
+### 1. Criar a estrutura de arquivos para gerência (CRUD) de usuários
 
 Para que haja um sistema de autenticação, é necessário que se tenha usuários cadastrados no sistema. Para tanto, deve-se gerar um módulo para gerência dos usuários:
 
 ```
-nest g resource auth/users --no-spec
+$ nest g resource bank-branchs --no-spec
+   ? What transport layer do you use? REST API
+   ? Would you like to generate CRUD entry points? Yes
 ```
 
-### Entidade do banco de dados
+### 2. Entidade do banco de dados
+
+Aqui serão incluídas todas as propriedades para caracterizar o usuário:
+* Nome
+* E-mail
+* Senha
+
+Além disso, como a senha *NUNCA* deve ser armazenada em texto plano, deve-se fornecer meios para criptografar o dado. Assim, a entidade deve possuir um método a ser invocado sempre que houver um novo evento de inserção na base de dados. 
+
+A anotação `@BeforeInsert()` faz com o método associado a ela seja invocado antes dos dados serem persistidos. No caso desta entidade, o método irá fazer a criptografia por meio da função `hashSync` da biblioteca *bcrypt*. A função `hashSync` recebe dois parâmentros: a senha a ser criptografada e a quantidade de _salt_ a ser utilizado para compor a criptografia.
 
 ```
 import { BaseEntity } from '@shared/entities';
@@ -68,7 +82,18 @@ export class User extends BaseEntity {
 }
 ```
 
-### DTO de criação de usuários
+### 3. Incluir o uso do repositório no service
+
+Para manipulação das operações de CRUD, será utilizado o padrão Repository. Para tanto, deve-se injetar o uso dessa dependência no construtor da classe de service. A injeção de dependência será feita por meio da anotação @InjectRepository() que recebe como parâmetro a entidade a ser manipulada.
+
+```
+constructor(@InjectRepository(User) private repository: Repository<User>) {}
+```
+
+
+### 4.Implementar as regras de validação do DTO do método de criação de registros
+
+Na criação de novos registros de usuários serão solicitados os dados de "Nome", "E-mail" e "Senha" do usuário.
 
 ```
 import { IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator';
@@ -90,7 +115,9 @@ export class CreateUserDto {
 }
 ```
 
-### DTO de criação de usuários
+### Implementar as regras de validação do DTO do método de edição de registros
+
+Na edição de registros, não deve ser permitido a alteração de senha do usuário. Portanto, deve-se excluir este campo das informações solicitadas para criação. Isso será feito por meio da função `OmitType()` que permite remover propriedades de outros objetos DTOs.
 
 ```
 import { OmitType, PartialType } from '@nestjs/mapped-types';
