@@ -91,7 +91,7 @@ constructor(@InjectRepository(User) private repository: Repository<User>) {}
 ```
 
 
-### 4.Implementar as regras de validação do DTO do método de criação de registros
+### 4. Implementar as regras de validação do DTO do método de criação de registros
 
 Na criação de novos registros de usuários serão solicitados os dados de "Nome", "E-mail" e "Senha" do usuário.
 
