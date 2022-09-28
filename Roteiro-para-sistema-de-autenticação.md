@@ -437,9 +437,19 @@ export interface UserPayload {
 }
 ```
 
+A segunda tipagem é o retorno do método (`UserToken`), que deve conter duas propriedades: 
+* `access_token` - o token JWT que foi gerado
+* `token_type` - o tipo de token a ser utilizado no processo de autenticação
 
+```
+export interface UserToken {
+  access_token: string;
+  token_type: string;
+}
+```
 
-module
+Por fim, deve-se importar o módulo `JwtModule` para disponibilizar as funcionalidade de geração de token. Este módulo precisa ser configurado minimamente com um código secreto (que só aplicação back-end tenha acesso) e a data de expiração que o token terá:
+
 ```
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
