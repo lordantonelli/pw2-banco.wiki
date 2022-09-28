@@ -29,10 +29,12 @@ npm i -D @types/passport-jwt @types/passport-local @types/bcrypt
 
 # Preparar o módulo de autenticação
 
-De modo a organizar os arquivos que irão compor o sistema de autenticação, faz-se necessário a criação de um módulo específico:
+De modo a organizar os arquivos que irão compor o sistema de autenticação, faz-se necessário a criação de um módulo específico. Além disso, será necessário um _controller_ e um _service_ para tratar das questões de login do usuário.
 
 ```
 nest g module auth
+nest g controller auth
+nest g service auth
 ```
 
 
@@ -253,6 +255,62 @@ export class UsersController {
 
 
 # Funcionalidades de autenticação
+
+Para a implementação das funcionalidades de autenticação, será necessário o emprego de guardiões ([documentação oficial](https://docs.nestjs.com/guards)). Os guardiões têm uma única responsabilidade que é determinar se uma solicitação será tratada pelo manipulador de rotas, dependendo de certas condições (como permissões, funções, ACLs etc.). 
+
+### 1. Implementar o guardião local
+
+O guardião que será responsável por verificar as credenciais do usuário antes de gerar o token JWT. Para tanto, vamos criar o arquivo `src/auth/guards/local-auth.guard.ts` com o seguinte código:
+
+```
+import { Injectable } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
+
+@Injectable()
+export class LocalAuthGuard extends AuthGuard('local') {}
+```
+
+Esse guardião vai estender a classe `AuthGuard` que contém as funcionalidades da biblioteca `passport`, permitindo que seja feito o uso do mecanismo JWT. Ao estender a classe é preciso informar qual estratégia será utilizada pelo guardião para verificação. No contexto de criação do JWT, essa estratégia é a `local`.
+
+
+
+### 2. Implementar o método para validação de usuário
+
+Para dar seguimento ao processo de autenticação, é preciso antes validar a identidade do usuário, ou seja verificar se o e-mail fornecido corresponde a senha informada. Para tanto, vamos criar o método `validateUser(...)` no `AuthService`.
+
+Esse método será responsável por receber o e-mail e senha do usuário e verificar se encontra um registro correspondente na base:
+1. Busca-se um usuário na base de dados que corresponda ao e-mail informado
+2. Uma vez encontrado o usuário, verifica-se com a função `compareSync(...)` da bilbioteca *bcrypt* se a senha informada corresponde a senha do registro cadastrado no banco
+3. Senha sendo compatível, retorna-se os dados do usuário removendo-se a senha do objeto
+4. Caso haja falha em quaisquer verificação, retorna-se `null`
+
+```
+async validateUser(email: string, pass: string): Promise<User> {
+  const user = await this.userRepository
+    .createQueryBuilder('user')
+    .addSelect('user.password')
+    .where('user.email = :email', { email })
+    .getOne();
+
+  if (user) {
+    const isPasswordValid = await compareSync(pass, user.password);
+    if (isPasswordValid) {
+      const { password, ...result } = user;
+      return result as User;
+    }
+  }
+
+  return null;
+}
+```
+
+*Observação:* o método de busca utilizado aqui segue a recomendação da [documentação oficial](https://typeorm.io/select-query-builder#hidden-columns).
+
+
+### 3.  Implementar a estratégia local
+
+A estratégia local é responsável por criar o token JWT que será utilizado no processo de autenticação pelo usuário. Esse token é criado com base nas informações do próprio usuário, uma vez confirmada sua identidade.
+
 
 
 
