@@ -407,8 +407,7 @@ login(@CurrentUser() user: User) {
 }
 ```
 
-
-Service
+No `AuthService`, o método de login deverá criar um objeto `payload` para compor as informações do token JWT. Esse objeto deverá conter as informações que deseja-se enviar juntamente ao token e não devem conter informações sensíveis. Por fim, basta chamar o _service_ que faz a criação do token e retornar um objeto com essas informações:
 
 ```
 constructor(private readonly jwtService: JwtService) {}
@@ -425,6 +424,20 @@ async login(user: User): Promise<UserToken> {
   };
 }
 ```
+
+No método acima, estamos empregando duas tipagens customizadas. A primeira (`UserPayload`) é responsável por definir um tipo para o objeto `payload`, a qual será utilizada posteriormente não recuperação dessa informação quando o token for utilizado para autenticação em outras rotas. Além das informações extras que forem definidas para compor o payload, deve-se incluir uma propriedade `sub` que é responsável por conter a informação de identificação do usuário (por exemplo, o ID do banco de dado) que será incluída manualmente, além de prever as propriedades `iat` (timestamp de quando o token foi criado) e `exp` (timestamp de quando o token irá expirar) que serão inseridas automaticamente quando o token for gerado.
+
+```
+export interface UserPayload {
+  sub: number;
+  email: string;
+  name: string;
+  iat?: number;
+  exp?: number;
+}
+```
+
+
 
 module
 ```
