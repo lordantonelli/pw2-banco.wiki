@@ -594,7 +594,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 }
 ```
 
-Essa estratégia vai estender `PassportStrategy` que contém as funcionalidades da biblioteca `passport`, permitindo que seja feito a criação do token JWT. Ao estender a classe é preciso informar qual estratégia será utilizada pela estratégia. No contexto de criação do JWT, essa estratégia é a `Strategy` (estratégia local). Além disso, o padrão de campo para utilizado pra autenticação esperado pela estratégia Local do *passport* é o `username`. Portanto, como estamos utilizando o "e-mail", devemos informar à estratégia qual o nome do campo que iremos utilizar por meio do `usernameField`. Por fim, ao estender `PassportStrategy`, deve-se implementar o método `validate(...)` que recebe um _username_ e senha, o qual deverá retornar o usuário a partir dessas informações.
+Essa estratégia vai estender `PassportStrategy` que contém as funcionalidades da biblioteca `passport`, permitindo que seja feito a verificação do token JWT. Ao estender a classe é preciso informar qual estratégia será utilizada pela estratégia. No contexto de criação do JWT, essa estratégia é a `Strategy` (estratégia jwt). No construtor, é necessário informar como o token está sendo enviado na requisição, se deve-se ou não ignorar a validade do token e qual a chave secreta utilizada para gerar o token originalmente. Por fim, ao estender `PassportStrategy`, deve-se implementar o método `validate(...)` que recebe o payload utilizado para criar o token, o qual deverá retornar o usuário a partir dessas informações.
 
 Como as estratégias são _providers_, elas devem ser declaradas obrigatoriamente no módulo para que estejam disponíveis para uso. 
 
@@ -604,6 +604,20 @@ Como as estratégias são _providers_, elas devem ser declaradas obrigatoriament
   providers: [AuthService, LocalStrategy, JwtStrategy],
 })
 export class AuthModule {}
+```
+
+### 9. Liberar a rota de login para acesso público
+
+Como a rota de login é utilizada para criar o token JWT a partir das credenciais do usuário, esta rota não deve ser restrita. Portanto, deve-se adicionar a anotação `@IsPublic()`nela.
+
+```
+@IsPublic()
+@Post('login')
+@HttpCode(HttpStatus.OK)
+@UseGuards(LocalAuthGuard)
+login(@CurrentUser() user: User) {
+  return this.authService.login(user);
+}
 ```
 
 
