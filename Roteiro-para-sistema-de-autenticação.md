@@ -7,11 +7,12 @@
 * `@nestjs/passport` -> biblioteca de arquivos auxiliares do NestJS para uso da biblioteca passport
 * `@nestjs/jwt` -> biblioteca de arquivos auxiliares do NestJS para uso do JWT
 * `bcrypt` -> biblioteca de criptografia de senhas
+* `@nestjs/config` -> biblioteca para configurar o uso de variáveis de ambiente
 
 
 Comando para instalar tudo ao mesmo tempo:
 ```
-npm i @nestjs/passport @nestjs/jwt bcrypt passport passport-jwt passport-local
+npm i @nestjs/passport @nestjs/jwt bcrypt passport passport-jwt passport-local @nestjs/config
 ```
 
 ### 2. Instalar as dependências de desenvolvimento
@@ -36,6 +37,27 @@ nest g module auth
 nest g controller auth
 nest g service auth
 ```
+
+Além disso, vamos configurar a aplicação para suportar o uso de variáveis de ambiente (`.env`). Para tanto, é preciso importar o módulo `ConfigModule` no módulo principal da aplicação (`AppModule`).
+
+```
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+
+@Module({
+  imports: [ConfigModule.forRoot()],
+})
+export class AppModule {}
+```
+
+Por fim, criar o arquivo `.env` no diretório raiz do projeto, com o seguinte conteúdo:
+
+```
+JWT_SECRET="uma texto secreto para usar na autenticação"
+```
+
+O texto ser qualquer string, a partir da qual será feito o hashing da assinatura do token JWT. Quanto mais complexo for o texto, mais seguro será o token JWT.
+
 
 
 # Funcionalidades de usuários
@@ -98,22 +120,25 @@ constructor(@InjectRepository(User) private repository: Repository<User>) {}
 Na criação de novos registros de usuários serão solicitados os dados de "Nome", "E-mail" e "Senha" do usuário.
 
 ```
-import { IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { BaseEntity } from '@shared/entities';
+import { hashSync } from 'bcrypt';
+import { BeforeInsert, Column, Entity } from 'typeorm';
 
-export class CreateUserDto {
-  @IsString()
+@Entity()
+export class User extends BaseEntity {
+  @Column()
   name: string;
 
-  @IsEmail()
+  @Column({ unique: true })
   email: string;
 
-  @IsString()
-  @MinLength(4)
-  @MaxLength(20)
-  @Matches(/((?=.*\d)|(?=.*\W+))(?![.\n])(?=.*[A-Z])(?=.*[a-z]).*$/, {
-    message: 'password too weak',
-  })
-  password: string;
+  @Column({ select: false })
+  password?: string;
+
+  @BeforeInsert()
+  hashPassword() {
+    this.password = hashSync(this.password, 10);
+  }
 }
 ```
 
@@ -136,7 +161,6 @@ O processo de implementação a respeito das funcionalidades do CRUD para o _ser
 #### _Service_
 
 ```
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { RecordNotFoundException } from '@exceptions';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -333,7 +357,7 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
   async validate(email: string, password: string): Promise<User> {
     const user = await this.authService.validateUser(email, password);
     if (!user) {
-      throw new UnauthorizedException();
+      throw new UnauthorizedException('Email address or password provided is incorrect.');
     }
     return user;
   }
