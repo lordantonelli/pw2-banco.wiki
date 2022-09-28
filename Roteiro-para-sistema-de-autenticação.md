@@ -72,7 +72,7 @@ export class User extends BaseEntity {
   @Column()
   email: string;
 
-  @Column()
+  @Column({ select: false })
   password: string;
 
   @BeforeInsert()
@@ -115,7 +115,7 @@ export class CreateUserDto {
 }
 ```
 
-### Implementar as regras de validação do DTO do método de edição de registros
+### 5. Implementar as regras de validação do DTO do método de edição de registros
 
 Na edição de registros, não deve ser permitido a alteração de senha do usuário. Portanto, deve-se excluir este campo das informações solicitadas para criação. Isso será feito por meio da função `OmitType()` que permite remover propriedades de outros objetos DTOs.
 
@@ -126,6 +126,134 @@ import { CreateUserDto } from './create-user.dto';
 export class UpdateUserDto extends PartialType(OmitType(CreateUserDto, ['password'] as const)) {}
 
 ```
+
+### 6. Implementando as funcionalidades de CRUD
+
+O processo de implementação a respeito das funcionalidades do CRUD para o _service_ e _controller_ que possibilita o gerenciamento dos usuários são feitas de acordo com a seguinte documentação: [criando funcionalidade de CRUD](https://github.com/lordantonelli/pw2-banco/wiki/Roteiro-de-cria%C3%A7%C3%A3o-da-aplica%C3%A7%C3%A3o-para-banco#funcionalidade-de-ag%C3%AAncias-banc%C3%A1rias)
+
+#### _Service_
+
+```
+import { RecordNotFoundException } from '@exceptions';
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { IPaginationOptions, paginate, Pagination } from 'nestjs-typeorm-paginate';
+import { FindOptionsWhere, ILike, Repository } from 'typeorm';
+
+import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
+import { User } from './entities/user.entity';
+
+@Injectable()
+export class UsersService {
+  constructor(@InjectRepository(User) private repository: Repository<User>) {}
+
+  async create(createUserDto: CreateUserDto): Promise<User> {
+    let user = this.repository.create(createUserDto);
+    user = await this.repository.save(user);
+    user.password = null;
+    return user;
+  }
+
+  findAll(options: IPaginationOptions, search?: string): Promise<Pagination<User>> {
+    const where: FindOptionsWhere<User> = {};
+    if (search) {
+      where.name = ILike(`%${search}%`);
+    }
+
+    return paginate<User>(this.repository, options, { where });
+  }
+
+  async findOne(id: number): Promise<User> {
+    const bankBranch = await this.repository.findOneBy({ id });
+
+    if (!bankBranch) {
+      throw new RecordNotFoundException();
+    }
+
+    return bankBranch;
+  }
+
+  async findByEmail(email: string): Promise<User> {
+    const bankBranch = await this.repository.findOneBy({ email });
+
+    if (!bankBranch) {
+      throw new RecordNotFoundException();
+    }
+
+    return bankBranch;
+  }
+
+  async update(id: number, updateUserDto: UpdateUserDto): Promise<User> {
+    await this.repository.update(id, updateUserDto);
+    const user = await this.repository.findOneBy({ id });
+    if (!user) {
+      throw new RecordNotFoundException();
+    }
+
+    return user;
+  }
+
+  async remove(id: number): Promise<boolean> {
+    const user = await this.repository.delete(id);
+
+    if (!user?.affected) {
+      throw new RecordNotFoundException();
+    }
+
+    return true;
+  }
+}
+```
+
+#### _Controller_
+
+```
+import { Body, Controller, DefaultValuePipe, Delete, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+
+import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
+import { UsersService } from './users.service';
+
+@Controller('users')
+export class UsersController {
+  constructor(private readonly usersService: UsersService) {}
+
+  @Post()
+  create(@Body() createUserDto: CreateUserDto) {
+    return this.usersService.create(createUserDto);
+  }
+
+  @Get()
+  findAll(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number = 1,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number = 10,
+    @Query('search') search: string,
+  ) {
+    return this.usersService.findAll({ page, limit }, search);
+  }
+
+  @Get(':id')
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.usersService.findOne(+id);
+  }
+
+  @Patch(':id')
+  update(@Param('id', ParseIntPipe) id: number, @Body() updateUserDto: UpdateUserDto) {
+    return this.usersService.update(id, updateUserDto);
+  }
+
+  @Delete(':id')
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.usersService.remove(id);
+  }
+}
+```
+
+
+
+# Funcionalidades de autenticação
+
 
 
 
