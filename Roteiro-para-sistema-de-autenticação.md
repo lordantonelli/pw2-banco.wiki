@@ -396,7 +396,8 @@ Maiores informações sobre a criação de anotações customizadas podem sem co
 
 ### 5. Implementar rota para gerar o token JWT
 
-Controller
+O guardião e a estratégia acima serão responsáveis por validar as informações fornecidas pelo usuário e confirmar sua identidade na rota de login. Portanto, o método de login no `AuthController` deve recuperar a informação do usuário já validado e criar o token JWT que será utilizado para autenticação nas demais rotas seguras:
+
 ```
 @Post('login')
 @HttpCode(HttpStatus.OK)
@@ -455,4 +456,3 @@ import { UsersModule } from './users/users.module';
 export class AuthModule {}
 
 ```
-
