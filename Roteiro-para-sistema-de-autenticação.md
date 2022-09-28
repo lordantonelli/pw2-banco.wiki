@@ -479,3 +479,131 @@ import { UsersModule } from './users/users.module';
 export class AuthModule {}
 
 ```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 6. Criar uma anotação customizada para identificar rotas públicas
+
+Em vez de se incluir o guardião de rota em cada um dos _controllers_ e métodos que devem ser acessados apenas por usuários autenticados, faremos isso de forma global, tornando todas as rotas restritas de acesso público. Isso garante que não esqueceremos acidentalmente de proteger uma rota que deveria ser restrita. 
+
+Nesse caso, caso se queria que uma rota tenha acesso público, vamos criar uma anotação para ser incluída junto ao método que será acessado publicamente pela rota:
+
+```
+import { SetMetadata } from '@nestjs/common';
+
+export const IS_PUBLIC_KEY = 'isPublic';
+export const IsPublic = () => SetMetadata(IS_PUBLIC_KEY, true);
+```
+
+Maiores informações sobre a criação deste tipo de anotações customizadas podem sem consultadas na [documentação oficial](https://docs.nestjs.com/guards).
+
+
+### 7. Implementar o guardião JWT
+
+O guardião JWT será responsável por verificar o token JWT fornecido juntamente com a requisição é válido. Para tanto, vamos criar o arquivo `src/auth/guards/jwt-auth.guard.ts` com o seguinte código:
+
+```
+import { ExecutionContext, Injectable } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { AuthGuard } from '@nestjs/passport';
+import { IS_PUBLIC_KEY } from '@shared/decorators/is-public.decorator';
+import { Observable } from 'rxjs';
+
+@Injectable()
+export class JwtAuthGuard extends AuthGuard('jwt') {
+  constructor(private reflector: Reflector) {
+    super();
+  }
+
+  canActivate(context: ExecutionContext): boolean | Promise<boolean> | Observable<boolean> {
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+
+    if (isPublic) {
+      return true;
+    }
+
+    return super.canActivate(context);
+  }
+}
+```
+
+Esse guardião vai estender a classe `AuthGuard` que contém as funcionalidades da biblioteca `passport`, permitindo que seja feito o uso do mecanismo JWT. Ao estender a classe é preciso informar qual estratégia será utilizada pelo guardião para verificação. No contexto de verificação do JWT, essa estratégia é a `jwt`.
+
+Como este guardião será utilizado de forma global (aplicado em todas as rotas), deve-se verificar no método `canActivate` se a rota possui a anotação `@IsPublic()`, de forma a evitar que o processo de validação do token seja empregado.
+
+Por fim, para empregar este guardião de forma global, deve-se inseri-lo nos `providers` do módulo principal:
+
+```
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+
+import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
+
+@Module({
+  imports: [],
+  controllers: [],
+  providers: [{ provide: APP_GUARD, useClass: JwtAuthGuard }],
+})
+export class AppModule {}
+```
+
+
+### 8.  Implementar a estratégia JWT
+
+A estratégia JWT é responsável por verificar a integridade e validade do token JWT fornecido na requisição pelo usuário.
+
+```
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { PassportStrategy } from '@nestjs/passport';
+import { ExtractJwt, Strategy } from 'passport-jwt';
+
+import { UserPayload } from '../models/user-payload.model';
+import { UsersService } from '../users/users.service';
+
+@Injectable()
+export class JwtStrategy extends PassportStrategy(Strategy) {
+  constructor(private readonly usersService: UsersService) {
+    super({
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      ignoreExpiration: false,
+      secretOrKey: `${process.env.JWT_SECRET}`,
+    });
+  }
+
+  async validate(payload: UserPayload): Promise<any> {
+    try {
+      return await this.usersService.findOne(payload.sub);
+    } catch (e) {
+      throw new UnauthorizedException('User not found');
+    }
+  }
+}
+```
+
+Essa estratégia vai estender `PassportStrategy` que contém as funcionalidades da biblioteca `passport`, permitindo que seja feito a criação do token JWT. Ao estender a classe é preciso informar qual estratégia será utilizada pela estratégia. No contexto de criação do JWT, essa estratégia é a `Strategy` (estratégia local). Além disso, o padrão de campo para utilizado pra autenticação esperado pela estratégia Local do *passport* é o `username`. Portanto, como estamos utilizando o "e-mail", devemos informar à estratégia qual o nome do campo que iremos utilizar por meio do `usernameField`. Por fim, ao estender `PassportStrategy`, deve-se implementar o método `validate(...)` que recebe um _username_ e senha, o qual deverá retornar o usuário a partir dessas informações.
+
+Como as estratégias são _providers_, elas devem ser declaradas obrigatoriamente no módulo para que estejam disponíveis para uso. 
+
+```
+@Module({
+  ...
+  providers: [AuthService, LocalStrategy, JwtStrategy],
+})
+export class AuthModule {}
+```
+
+
