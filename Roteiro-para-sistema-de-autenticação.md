@@ -136,6 +136,7 @@ O processo de implementação a respeito das funcionalidades do CRUD para o _ser
 #### _Service_
 
 ```
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { RecordNotFoundException } from '@exceptions';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -151,10 +152,9 @@ export class UsersService {
   constructor(@InjectRepository(User) private repository: Repository<User>) {}
 
   async create(createUserDto: CreateUserDto): Promise<User> {
-    let user = this.repository.create(createUserDto);
-    user = await this.repository.save(user);
-    user.password = null;
-    return user;
+    const user = this.repository.create(createUserDto);
+    const { password, ...result } = await this.repository.save(user);
+    return result as User;
   }
 
   findAll(options: IPaginationOptions, search?: string): Promise<Pagination<User>> {
@@ -176,14 +176,19 @@ export class UsersService {
     return bankBranch;
   }
 
-  async findByEmail(email: string): Promise<User> {
-    const bankBranch = await this.repository.findOneBy({ email });
+  async findByEmail(email: string, includePassowrd: boolean = false): Promise<User> {
+    const user = await this.repository
+      .createQueryBuilder('user')
+      .addSelect('user.password')
+      .where('user.email = :email', { email })
+      .getOne();
 
-    if (!bankBranch) {
-      throw new RecordNotFoundException();
+    if (includePassowrd) {
+      return user;
+    } else {
+      const { password, ...result } = user;
+      return result as User;
     }
-
-    return bankBranch;
   }
 
   async update(id: number, updateUserDto: UpdateUserDto): Promise<User> {
@@ -207,6 +212,10 @@ export class UsersService {
   }
 }
 ```
+
+**Observação:** o método `findByEmail` utilizado aqui segue a recomendação da [documentação oficial](https://typeorm.io/select-query-builder#hidden-columns). Esse é o método que será utilizado para localizar o usuário no processo de autenticação (login).
+
+
 
 #### _Controller_
 
@@ -273,6 +282,8 @@ export class LocalAuthGuard extends AuthGuard('local') {}
 Esse guardião vai estender a classe `AuthGuard` que contém as funcionalidades da biblioteca `passport`, permitindo que seja feito o uso do mecanismo JWT. Ao estender a classe é preciso informar qual estratégia será utilizada pelo guardião para verificação. No contexto de criação do JWT, essa estratégia é a `local`.
 
 
+**Observação:** este guardião será utilizado apenas no contexto de login.
+
 
 ### 2. Implementar o método para validação de usuário
 
@@ -286,11 +297,7 @@ Esse método será responsável por receber o e-mail e senha do usuário e verif
 
 ```
 async validateUser(email: string, pass: string): Promise<User> {
-  const user = await this.userRepository
-    .createQueryBuilder('user')
-    .addSelect('user.password')
-    .where('user.email = :email', { email })
-    .getOne();
+  const user = await this.usersService.findByEmail(email, true);
 
   if (user) {
     const isPasswordValid = await compareSync(pass, user.password);
@@ -304,18 +311,47 @@ async validateUser(email: string, pass: string): Promise<User> {
 }
 ```
 
-*Observação:* o método de busca utilizado aqui segue a recomendação da [documentação oficial](https://typeorm.io/select-query-builder#hidden-columns).
-
 
 ### 3.  Implementar a estratégia local
 
 A estratégia local é responsável por criar o token JWT que será utilizado no processo de autenticação pelo usuário. Esse token é criado com base nas informações do próprio usuário, uma vez confirmada sua identidade.
 
+```
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { PassportStrategy } from '@nestjs/passport';
+import { Strategy } from 'passport-local';
 
+import { AuthService } from '../auth.service';
+import { User } from '../users/entities/user.entity';
 
+@Injectable()
+export class LocalStrategy extends PassportStrategy(Strategy) {
+  constructor(private authService: AuthService) {
+    super({ usernameField: 'email' });
+  }
 
+  async validate(email: string, password: string): Promise<User> {
+    const user = await this.authService.validateUser(email, password);
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+    return user;
+  }
+}
+```
 
+Essa estratégia vai estender `PassportStrategy` que contém as funcionalidades da biblioteca `passport`, permitindo que seja feito a criação do token JWT. Ao estender a classe é preciso informar qual estratégia será utilizada pela estratégia. No contexto de criação do JWT, essa estratégia é a `Strategy` (estratégia local). Além disso, o padrão de campo para utilizado pra autenticação esperado pela estratégia Local do *passport* é o `username`. Portanto, como estamos utilizando o "e-mail", devemos informar à estratégia qual o nome do campo que iremos utilizar por meio do `usernameField`. Por fim, ao estender `PassportStrategy`, deve-se implementar o método `validate(...)` que recebe um _username_ e senha, o qual deverá retornar o usuário a partir dessas informações.
 
+Como as estratégias são _providers_, elas devem ser declaradas obrigatoriamente no módulo para que estejam disponíveis para uso. 
+
+```
+@Module({
+  imports: [UsersModule],
+  controllers: [AuthController],
+  providers: [AuthService, LocalStrategy]
+})
+export class AuthModule {}
+```
 
 
 
