@@ -377,5 +377,52 @@ Como as estratégias são _providers_, elas devem ser declaradas obrigatoriament
 export class AuthModule {}
 ```
 
+### 4. Criar uma anotação customizada para recuperar usuário
+
+Uma vez que a autenticação do usuário ocorreu com sucesso, o guardião se encarregará de colocar os dados do usuário no objeto da requisição com a propriedade `user`. De modo a facilitar a recuperação dessa informação nos métodos dos _controllers_, vamos criar uma anotação customizada que trata o objeto da requisição e retorna apenas o dado necessário. Neste caso, as informações do usuário.
+
+```
+import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+import { User } from 'src/auth/users/entities/user.entity';
+
+export const CurrentUser = createParamDecorator((data: never, ctx: ExecutionContext): User => {
+  const request = ctx.switchToHttp().getRequest();
+  return request.user;
+});
+```
+
+Maiores informações sobre a criação de anotações customizadas podem sem consultadas na [documentação oficial](https://docs.nestjs.com/custom-decorators).
+
+
+### 5. Implementar rota para gerar o token JWT
+
+Controller
+```
+@Post('login')
+@HttpCode(HttpStatus.OK)
+@UseGuards(LocalAuthGuard)
+login(@CurrentUser() user: User) {
+  return this.authService.login(user);
+}
+```
+
+
+Service
+
+```
+constructor(private readonly jwtService: JwtService) {}
+
+async login(user: User): Promise<UserToken> {
+  const payload: UserPayload = {
+    sub: user.id,
+    email: user.email,
+    name: user.name,
+  };
+
+  return {
+    access_token: this.jwtService.sign(payload),
+  };
+}
+```
 
 
