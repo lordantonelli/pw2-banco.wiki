@@ -93,11 +93,11 @@ export class User extends BaseEntity {
   @Column()
   name: string;
 
-  @Column()
+  @Column({ unique: true })
   email: string;
 
   @Column({ select: false })
-  password: string;
+  password?: string;
 
   @BeforeInsert()
   hashPassword() {
@@ -120,25 +120,22 @@ constructor(@InjectRepository(User) private repository: Repository<User>) {}
 Na criação de novos registros de usuários serão solicitados os dados de "Nome", "E-mail" e "Senha" do usuário.
 
 ```
-import { BaseEntity } from '@shared/entities';
-import { hashSync } from 'bcrypt';
-import { BeforeInsert, Column, Entity } from 'typeorm';
+import { IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
-@Entity()
-export class User extends BaseEntity {
-  @Column()
+export class CreateUserDto {
+  @IsString()
   name: string;
 
-  @Column({ unique: true })
+  @IsEmail()
   email: string;
 
-  @Column({ select: false })
-  password?: string;
-
-  @BeforeInsert()
-  hashPassword() {
-    this.password = hashSync(this.password, 10);
-  }
+  @IsString()
+  @MinLength(4)
+  @MaxLength(20)
+  @Matches(/((?=.*\d)|(?=.*\W+))(?![.\n])(?=.*[A-Z])(?=.*[a-z]).*$/, {
+    message: 'password too weak',
+  })
+  password: string;
 }
 ```
 
@@ -421,6 +418,7 @@ async login(user: User): Promise<UserToken> {
 
   return {
     access_token: this.jwtService.sign(payload),
+    token_type: 'Bearer',
   };
 }
 ```
