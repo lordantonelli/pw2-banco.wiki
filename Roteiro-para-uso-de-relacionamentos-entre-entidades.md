@@ -1,1 +1,6 @@
-.
+Os relacionamentos sãs baseadas em campos comuns de cada tabela, geralmente envolvendo chaves primárias e estrangeiras. O mapeamentos destes relacionamentos com o uso da biblioteca TypeORM pode ser feito de três formas:
+
+* `Um-para-um` - Cada linha na tabela primária tem uma e apenas uma linha associada na tabela estrangeira. Para utilizar esse mapeamento, deve-se incluir a anotação `@OneToOne()` junto ao campo de associação para definir esse tipo de relação.
+* `Um-para-muitos/muitos-para-um` - Cada linha na tabela primária tem uma ou mais linhas relacionadas na tabela estrangeira. Para utilizar esse mapeamento, deve-se incluir as anotações `@OneToMany()` na entidade que contém os registros que estão relacionados e `@ManyToOne()` na entidade relacionada que terá "id de relação" (chave estrangeira).
+* `Muitos-para-muitos` - Cada linha na tabela primária tem muitas linhas relacionadas na tabela estrangeira e cada registro na tabela estrangeira tem muitas linhas relacionadas na tabela primária. Use o decorador @ManyToMany() para definir esse tipo de relação.
+Para definir relações em entidades, use os decoradores correspondentes. Por exemplo, para definir que cada usuário pode ter várias fotos, use o decorador @OneToMany().
