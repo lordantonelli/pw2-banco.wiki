@@ -50,22 +50,16 @@ constructor(@InjectRepository(State) private repository: Repository<State>) {}
 Na criação de novos registros de usuários serão solicitados os dados de "Nome" e "sigla" do estado.
 
 ```
-import { IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsString, IsUppercase, Length } from 'class-validator';
 
-export class CreateUserDto {
+export class CreateStateDto {
   @IsString()
   name: string;
 
-  @IsEmail()
-  email: string;
-
   @IsString()
-  @MinLength(4)
-  @MaxLength(20)
-  @Matches(/((?=.*\d)|(?=.*\W+))(?![.\n])(?=.*[A-Z])(?=.*[a-z]).*$/, {
-    message: 'password too weak',
-  })
-  password: string;
+  @Length(2, 2)
+  @IsUppercase()
+  acronym: string;
 }
 ```
 
@@ -74,11 +68,10 @@ export class CreateUserDto {
 Na edição de registros, não precisa ser alterado nada sobre o arquivo padrão criado.
 
 ```
-import { OmitType, PartialType } from '@nestjs/mapped-types';
-import { CreateUserDto } from './create-user.dto';
+import { PartialType } from '@nestjs/mapped-types';
+import { CreateStateDto } from './create-state.dto';
 
-export class UpdateUserDto extends PartialType(OmitType(CreateUserDto, ['password'] as const)) {}
-
+export class UpdateStateDto extends PartialType(CreateStateDto) {}
 ```
 
 ### 6. Implementando as funcionalidades de CRUD
@@ -94,62 +87,42 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { IPaginationOptions, paginate, Pagination } from 'nestjs-typeorm-paginate';
 import { FindOptionsWhere, ILike, Repository } from 'typeorm';
 
-import { CreateUserDto } from './dto/create-user.dto';
-import { UpdateUserDto } from './dto/update-user.dto';
-import { User } from './entities/user.entity';
+import { CreateStateDto } from './dto/create-state.dto';
+import { UpdateStateDto } from './dto/update-state.dto';
+import { State } from './entities/state.entity';
 
 @Injectable()
-export class UsersService {
-  constructor(@InjectRepository(User) private repository: Repository<User>) {}
+export class StatesService {
+  constructor(@InjectRepository(State) private repository: Repository<State>) {}
 
-  async create(createUserDto: CreateUserDto): Promise<User> {
-    const user = this.repository.create(createUserDto);
-    const { password, ...result } = await this.repository.save(user);
-    return result as User;
+  async create(createStateDto: CreateStateDto): Promise<State> {
+    const state = this.repository.create(createStateDto);
+    return await this.repository.save(state);
   }
 
-  findAll(options: IPaginationOptions, search?: string): Promise<Pagination<User>> {
-    const where: FindOptionsWhere<User> = {};
+  findAll(options: IPaginationOptions, search?: string): Promise<Pagination<State>> {
+    const where: FindOptionsWhere<State> = {};
     if (search) {
       where.name = ILike(`%${search}%`);
+      where.acronym = ILike(`%${search}%`);
     }
 
-    return paginate<User>(this.repository, options, { where });
+    return paginate<State>(this.repository, options, { where: [where] });
   }
 
-  async findOne(id: number): Promise<User> {
-    const bankBranch = await this.repository.findOneBy({ id });
+  async findOne(id: number): Promise<State> {
+    const state = await this.repository.findOneBy({ id });
 
-    if (!bankBranch) {
+    if (!state) {
       throw new RecordNotFoundException();
     }
 
-    return bankBranch;
+    return state;
   }
 
-  async findByEmail(email: string, includePassowrd: boolean = false): Promise<User> {
-    const user = await this.repository
-      .createQueryBuilder('user')
-      .addSelect('user.password')
-      .where('user.email = :email', { email })
-      .getOne();
-
-    if (includePassowrd) {
-      return user;
-    } else {
-      const { password, ...result } = user;
-      return result as User;
-    }
-  }
-
-  async update(id: number, updateUserDto: UpdateUserDto): Promise<User> {
-    await this.repository.update(id, updateUserDto);
-    const user = await this.repository.findOneBy({ id });
-    if (!user) {
-      throw new RecordNotFoundException();
-    }
-
-    return user;
+  async update(id: number, updateStateDto: UpdateStateDto): Promise<State> {
+    await this.repository.update(id, updateStateDto);
+    return this.findOne(id);
   }
 
   async remove(id: number): Promise<boolean> {
@@ -170,17 +143,17 @@ export class UsersService {
 ```
 import { Body, Controller, DefaultValuePipe, Delete, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 
-import { CreateUserDto } from './dto/create-user.dto';
-import { UpdateUserDto } from './dto/update-user.dto';
-import { UsersService } from './users.service';
+import { CreateStateDto } from './dto/create-state.dto';
+import { UpdateStateDto } from './dto/update-state.dto';
+import { StatesService } from './states.service';
 
-@Controller('users')
-export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+@Controller('states')
+export class StatesController {
+  constructor(private readonly statesService: StatesService) {}
 
   @Post()
-  create(@Body() createUserDto: CreateUserDto) {
-    return this.usersService.create(createUserDto);
+  create(@Body() createStateDto: CreateStateDto) {
+    return this.statesService.create(createStateDto);
   }
 
   @Get()
@@ -189,22 +162,22 @@ export class UsersController {
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number = 10,
     @Query('search') search: string,
   ) {
-    return this.usersService.findAll({ page, limit }, search);
+    return this.statesService.findAll({ page, limit }, search);
   }
 
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.usersService.findOne(+id);
+    return this.statesService.findOne(id);
   }
 
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() updateUserDto: UpdateUserDto) {
-    return this.usersService.update(id, updateUserDto);
+  update(@Param('id', ParseIntPipe) id: number, @Body() updateStateDto: UpdateStateDto) {
+    return this.statesService.update(id, updateStateDto);
   }
 
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {
-    return this.usersService.remove(id);
+    return this.statesService.remove(id);
   }
 }
 ```
