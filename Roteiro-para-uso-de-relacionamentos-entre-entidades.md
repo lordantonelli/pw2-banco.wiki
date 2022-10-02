@@ -85,6 +85,184 @@ import { RecordNotFoundException } from '@exceptions';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IPaginationOptions, paginate, Pagination } from 'nestjs-typeorm-paginate';
+import { FindManyOptions, ILike, Repository } from 'typeorm';
+
+import { CreateStateDto } from './dto/create-state.dto';
+import { UpdateStateDto } from './dto/update-state.dto';
+import { State } from './entities/state.entity';
+
+@Injectable()
+export class StatesService {
+  constructor(@InjectRepository(State) private repository: Repository<State>) {}
+
+  async create(createStateDto: CreateStateDto): Promise<State> {
+    const state = this.repository.create(createStateDto);
+    return await this.repository.save(state);
+  }
+
+  findAll(options: IPaginationOptions, search?: string): Promise<Pagination<State>> {
+    const where: FindManyOptions<State> = {};
+    if (search) {
+      where.where = [{ name: ILike(`%${search}%`) }, { acronym: ILike(`%${search}%`) }];
+    }
+
+    return paginate<State>(this.repository, options, where);
+  }
+
+  async findOne(id: number): Promise<State> {
+    const state = await this.repository.findOneBy({ id });
+
+    if (!state) {
+      throw new RecordNotFoundException();
+    }
+
+    return state;
+  }
+
+  async update(id: number, updateStateDto: UpdateStateDto): Promise<State> {
+    await this.repository.update(id, updateStateDto);
+    return this.findOne(id);
+  }
+
+  async remove(id: number): Promise<boolean> {
+    const user = await this.repository.delete(id);
+
+    if (!user?.affected) {
+      throw new RecordNotFoundException();
+    }
+
+    return true;
+  }
+}
+```
+
+
+#### _Controller_
+
+```
+import { Body, Controller, DefaultValuePipe, Delete, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+
+import { CreateStateDto } from './dto/create-state.dto';
+import { UpdateStateDto } from './dto/update-state.dto';
+import { StatesService } from './states.service';
+
+@Controller('states')
+export class StatesController {
+  constructor(private readonly statesService: StatesService) {}
+
+  @Post()
+  create(@Body() createStateDto: CreateStateDto) {
+    return this.statesService.create(createStateDto);
+  }
+
+  @Get()
+  findAll(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number = 1,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number = 10,
+    @Query('search') search: string,
+  ) {
+    return this.statesService.findAll({ page, limit }, search);
+  }
+
+  @Get(':id')
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.statesService.findOne(id);
+  }
+
+  @Patch(':id')
+  update(@Param('id', ParseIntPipe) id: number, @Body() updateStateDto: UpdateStateDto) {
+    return this.statesService.update(id, updateStateDto);
+  }
+
+  @Delete(':id')
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.statesService.remove(id);
+  }
+}
+```
+
+
+# Funcionalidades de Cidades
+
+### 1. Criar a estrutura de arquivos para gerência (CRUD) de cidades
+
+Vamos gerar um módulo para gerência dos estados brasileiros:
+
+```
+$ nest g resource cities --no-spec
+   ? What transport layer do you use? REST API
+   ? Would you like to generate CRUD entry points? Yes
+```
+
+### 2. Entidade do banco de dados
+
+Aqui serão incluídas todas as propriedades para caracterizar o estado:
+* Nome
+* Estado
+
+```
+import { BaseEntity } from '@shared/entities';
+import { Column, Entity } from 'typeorm';
+
+@Entity()
+export class State extends BaseEntity {
+  @Column()
+  name: string;
+
+  @Column({ unique: true, length: 2 })
+  acronym: string;
+}
+```
+
+### 3. Incluir o uso do repositório no service
+
+Para manipulação das operações de CRUD, será utilizado o padrão _Repository_. Para tanto, deve-se injetar o uso dessa dependência no construtor da classe de _service_. A injeção de dependência será feita por meio da anotação @InjectRepository() que recebe como parâmetro a entidade a ser manipulada.
+
+```
+constructor(@InjectRepository(State) private repository: Repository<State>) {}
+```
+
+
+### 4. Implementar as regras de validação do DTO do método de criação de registros
+
+Na criação de novos registros de usuários serão solicitados os dados de "Nome" e "sigla" do estado.
+
+```
+import { IsString, IsUppercase, Length } from 'class-validator';
+
+export class CreateStateDto {
+  @IsString()
+  name: string;
+
+  @IsString()
+  @Length(2, 2)
+  @IsUppercase()
+  acronym: string;
+}
+```
+
+### 5. Implementar as regras de validação do DTO do método de edição de registros
+
+Na edição de registros, não precisa ser alterado nada sobre o arquivo padrão criado.
+
+```
+import { PartialType } from '@nestjs/mapped-types';
+import { CreateStateDto } from './create-state.dto';
+
+export class UpdateStateDto extends PartialType(CreateStateDto) {}
+```
+
+### 6. Implementando as funcionalidades de CRUD
+
+O processo de implementação a respeito das funcionalidades do CRUD para o _service_ e _controller_ que possibilita o gerenciamento dos usuários são feitas de acordo com a seguinte documentação: [criando funcionalidade de CRUD](https://github.com/lordantonelli/pw2-banco/wiki/Roteiro-de-cria%C3%A7%C3%A3o-da-aplica%C3%A7%C3%A3o-para-banco#funcionalidade-de-ag%C3%AAncias-banc%C3%A1rias)
+
+#### _Service_
+
+```
+import { RecordNotFoundException } from '@exceptions';
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { IPaginationOptions, paginate, Pagination } from 'nestjs-typeorm-paginate';
 import { FindOptionsWhere, ILike, Repository } from 'typeorm';
 
 import { CreateStateDto } from './dto/create-state.dto';
@@ -181,6 +359,7 @@ export class StatesController {
   }
 }
 ```
+
 
 
 
