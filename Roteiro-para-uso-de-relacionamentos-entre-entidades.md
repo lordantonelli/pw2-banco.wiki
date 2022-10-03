@@ -525,9 +525,10 @@ export class CreateAddressDto {
 ### 3. Implementar as regras de validação do DTO do método de edição de registros
 
 Na edição de registros, não precisa ser alterado nada sobre o arquivo padrão criado.
+```
 import { PartialType } from '@nestjs/mapped-types';
 
 import { CreateAddressDto } from './create-address.dto';
 
 export class UpdateCityDto extends PartialType(CreateAddressDto) {}
-
+```
