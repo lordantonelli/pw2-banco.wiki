@@ -293,50 +293,49 @@ import { RecordNotFoundException } from '@exceptions';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IPaginationOptions, paginate, Pagination } from 'nestjs-typeorm-paginate';
-import { FindOptionsWhere, ILike, Repository } from 'typeorm';
+import { FindManyOptions, ILike, Repository } from 'typeorm';
 
-import { CreateStateDto } from './dto/create-state.dto';
-import { UpdateStateDto } from './dto/update-state.dto';
-import { State } from './entities/state.entity';
+import { CreateCityDto } from './dto/create-city.dto';
+import { UpdateCityDto } from './dto/update-city.dto';
+import { City } from './entities/city.entity';
 
 @Injectable()
-export class StatesService {
-  constructor(@InjectRepository(State) private repository: Repository<State>) {}
+export class CitiesService {
+  constructor(@InjectRepository(City) private repository: Repository<City>) {}
 
-  async create(createStateDto: CreateStateDto): Promise<State> {
-    const state = this.repository.create(createStateDto);
-    return await this.repository.save(state);
+  create(createCityDto: CreateCityDto): Promise<City> {
+    const city = this.repository.create(createCityDto);
+    return this.repository.save(city);
   }
 
-  findAll(options: IPaginationOptions, search?: string): Promise<Pagination<State>> {
-    const where: FindOptionsWhere<State> = {};
+  findAll(options: IPaginationOptions, search?: string): Promise<Pagination<City>> {
+    const where: FindManyOptions<City> = {};
     if (search) {
-      where.name = ILike(`%${search}%`);
-      where.acronym = ILike(`%${search}%`);
+      where.where = [{ name: ILike(`%${search}%`) }];
     }
 
-    return paginate<State>(this.repository, options, { where: [where] });
+    return paginate<City>(this.repository, options, where);
   }
 
-  async findOne(id: number): Promise<State> {
-    const state = await this.repository.findOneBy({ id });
+  async findOne(id: number): Promise<City> {
+    const city = await this.repository.findOneBy({ id });
 
-    if (!state) {
+    if (!city) {
       throw new RecordNotFoundException();
     }
 
-    return state;
+    return city;
   }
 
-  async update(id: number, updateStateDto: UpdateStateDto): Promise<State> {
-    await this.repository.update(id, updateStateDto);
+  async update(id: number, updateCityDto: UpdateCityDto): Promise<City> {
+    await this.repository.update(id, updateCityDto);
     return this.findOne(id);
   }
 
-  async remove(id: number): Promise<boolean> {
-    const user = await this.repository.delete(id);
+  async remove(id: number) {
+    const city = await this.repository.delete(id);
 
-    if (!user?.affected) {
+    if (!city?.affected) {
       throw new RecordNotFoundException();
     }
 
@@ -351,17 +350,17 @@ export class StatesService {
 ```
 import { Body, Controller, DefaultValuePipe, Delete, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 
-import { CreateStateDto } from './dto/create-state.dto';
-import { UpdateStateDto } from './dto/update-state.dto';
-import { StatesService } from './states.service';
+import { CitiesService } from './cities.service';
+import { CreateCityDto } from './dto/create-city.dto';
+import { UpdateCityDto } from './dto/update-city.dto';
 
-@Controller('states')
-export class StatesController {
-  constructor(private readonly statesService: StatesService) {}
+@Controller('cities')
+export class CitiesController {
+  constructor(private readonly citiesService: CitiesService) {}
 
   @Post()
-  create(@Body() createStateDto: CreateStateDto) {
-    return this.statesService.create(createStateDto);
+  create(@Body() createCityDto: CreateCityDto) {
+    return this.citiesService.create(createCityDto);
   }
 
   @Get()
@@ -370,26 +369,27 @@ export class StatesController {
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number = 10,
     @Query('search') search: string,
   ) {
-    return this.statesService.findAll({ page, limit }, search);
+    return this.citiesService.findAll({ page, limit }, search);
   }
 
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.statesService.findOne(id);
+    return this.citiesService.findOne(id);
   }
 
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() updateStateDto: UpdateStateDto) {
-    return this.statesService.update(id, updateStateDto);
+  update(@Param('id', ParseIntPipe) id: number, @Body() updateCityDto: UpdateCityDto) {
+    return this.citiesService.update(id, updateCityDto);
   }
 
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {
-    return this.statesService.remove(id);
+    return this.citiesService.remove(id);
   }
 }
 ```
 
+**Observação:** Como o ID do estado foi informado na requisição de cadastro/edição, o próprio repositório se encarrega de fazer o vínculo ao registro adequado no banco.
 
 
 
