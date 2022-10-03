@@ -532,3 +532,42 @@ import { CreateAddressDto } from './create-address.dto';
 
 export class UpdateCityDto extends PartialType(CreateAddressDto) {}
 ```
+
+
+# Complementar informações de agências bancárias
+
+Vamos incluir as informações de endereço da agência bancária. Para tanto, vamos fazer algumas modificações no módulo `BankBranchs`.
+
+### 1. Importar o módulo de Endereços
+
+```
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AddressesModule } from 'src/core/addresses/addresses.module';
+
+import { BankBranchsController } from './bank-branchs.controller';
+import { BankBranchsService } from './bank-branchs.service';
+import { BankBranch } from './entities/bank-branch.entity';
+
+@Module({
+  imports: [TypeOrmModule.forFeature([BankBranch]), AddressesModule],
+  controllers: [BankBranchsController],
+  providers: [BankBranchsService],
+})
+export class BankBranchsModule {}
+```
+
+### 2. Incluir a propriedade de endereços na entidade
+
+```
+@ManyToMany(() => Address, { cascade: true, eager: true, onDelete: 'CASCADE' })
+  @JoinTable({ name: 'bank_branch_addresses' })
+  addresses?: Address[];
+```
+
+Aqui estamos utilizando um relacionamento `@ManyToMany()`, responsável por permitir a criação de vários endereços, aproveitando a tabela de endereços já existente. Esse tipo de relacionamento irá criar uma tabela auxiliar para registrar o vínculo entre agências bancárias e endereços. Assim, deve-se incluir a anotação `@JoinTable()`. O nome da tabela pode ser customizado, informando-o no parâmetro da anotação por meio da propriedade `name`.
+
+Para maiores informações sobre este relacionamento, consulte a [documentação oficial](https://typeorm.io/many-to-many-relations).
+
+
+
