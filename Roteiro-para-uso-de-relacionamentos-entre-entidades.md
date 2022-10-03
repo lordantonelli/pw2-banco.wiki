@@ -202,42 +202,58 @@ Aqui serão incluídas todas as propriedades para caracterizar o estado:
 
 ```
 import { BaseEntity } from '@shared/entities';
-import { Column, Entity } from 'typeorm';
+import { State } from 'src/core/states/entities/state.entity';
+import { Column, Entity, ManyToOne, Unique } from 'typeorm';
 
 @Entity()
-export class State extends BaseEntity {
+@Unique(['name', 'state'])
+export class City extends BaseEntity {
   @Column()
   name: string;
 
-  @Column({ unique: true, length: 2 })
-  acronym: string;
+  @ManyToOne(() => State, { eager: true })
+  state: State;
 }
 ```
+
+Como a propriedade "estado" deve ser um objeto do tipo `State`, devemos expressar o relacionamento entre as tabelas. Como para cada cidade terá apenas um estado, deve-se utilizar a anotação `@ManyToOne()` na propriedade que representa o relacionamento. Essa anotação deve estar presente obrigatoriamente na entidade que contém a chave estrangeira.
+
+A anotação `@ManyToOne()` deve ter ao menos um parâmetro, o qual é deve conter uma função, cujo retorno deve ser o tipo do objeto mapeado: `() => State`. No caso acima, foi expresso ainda as configurações deste mapeamento, tal como o `eager`, cujo o valor `true` obriga o carregamento do objeto relacionado ao item principal ser carregado. Em outras palavras, o objeto cidade sempre será composto pelo objeto estado em todas as consultas.
+
+O relacionamento inverso pode ser feito por meio da anotação `@OneToMany()`. Para maiores detalhes, consulte a [documentação oficial](https://typeorm.io/many-to-one-one-to-many-relations).
+
 
 ### 3. Incluir o uso do repositório no service
 
 Para manipulação das operações de CRUD, será utilizado o padrão _Repository_. Para tanto, deve-se injetar o uso dessa dependência no construtor da classe de _service_. A injeção de dependência será feita por meio da anotação @InjectRepository() que recebe como parâmetro a entidade a ser manipulada.
 
 ```
-constructor(@InjectRepository(State) private repository: Repository<State>) {}
+constructor(@InjectRepository(City) private repository: Repository<City>) {}
 ```
 
 
 ### 4. Implementar as regras de validação do DTO do método de criação de registros
 
-Na criação de novos registros de usuários serão solicitados os dados de "Nome" e "sigla" do estado.
+Na criação de novos registros de usuários serão solicitados os dados de "Nome" e "Estado" da cidade.
 
 ```
-import { IsString, IsUppercase, Length } from 'class-validator';
+import { RelationEntityDto } from '@shared/dto';
+import { Type } from 'class-transformer';
+import { IsDefined, IsNotEmpty, IsNotEmptyObject, IsObject, IsString, MinLength, ValidateNested } from 'class-validator';
+import { State } from 'src/core/states/entities/state.entity';
 
-export class CreateStateDto {
+export class CreateCityDto {
   @IsString()
+  @MinLength(3)
+  @IsNotEmpty()
   name: string;
 
-  @IsString()
-  @Length(2, 2)
-  @IsUppercase()
-  acronym: string;
+  @ValidateNested()
+  @Type(() => RelationEntityDto)
+  @IsObject()
+  @IsDefined()
+  @IsNotEmptyObject()
+  state: State;
 }
 ```
 
@@ -247,9 +263,9 @@ Na edição de registros, não precisa ser alterado nada sobre o arquivo padrão
 
 ```
 import { PartialType } from '@nestjs/mapped-types';
-import { CreateStateDto } from './create-state.dto';
+import { CreateCityDto } from './create-city.dto';
 
-export class UpdateStateDto extends PartialType(CreateStateDto) {}
+export class UpdateCityDto extends PartialType(CreateCityDto) {}
 ```
 
 ### 6. Implementando as funcionalidades de CRUD
