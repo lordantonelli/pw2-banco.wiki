@@ -4,6 +4,15 @@ Os relacionamentos sãs baseadas em campos comuns de cada tabela, geralmente env
 * `Um-para-muitos/muitos-para-um` - Cada linha na tabela primária tem uma ou mais linhas relacionadas na tabela estrangeira. Para utilizar esse mapeamento, deve-se incluir as anotações `@OneToMany()` na entidade que contém os registros que estão relacionados e `@ManyToOne()` na entidade relacionada que terá "id de relação" (chave estrangeira).
 * `Muitos-para-muitos` - Cada linha na tabela primária tem muitas linhas relacionadas na tabela estrangeira e cada registro na tabela estrangeira tem muitas linhas relacionadas na tabela primária. Para utilizar esse mapeamento, deve-se incluir a anotação `@ManyToMany()` junto ao campo de associação para definir esse tipo de relação.
 
+# Módulo para conter as funcionalidades centrais
+
+Vamos criar um módulo "Core" para abrigar as funcionalidades que poderão ser acessadas por outros módulos do sistema.
+
+```
+nest g modulo core
+```
+
+
 # Funcionalidades de Estado
 
 ### 1. Criar a estrutura de arquivos para gerência (CRUD) de estados
@@ -11,7 +20,7 @@ Os relacionamentos sãs baseadas em campos comuns de cada tabela, geralmente env
 Vamos gerar um módulo para gerência dos estados brasileiros:
 
 ```
-$ nest g resource states --no-spec
+$ nest g resource core/states --no-spec
    ? What transport layer do you use? REST API
    ? Would you like to generate CRUD entry points? Yes
 ```
@@ -189,7 +198,7 @@ export class StatesController {
 Vamos gerar um módulo para gerência dos estados brasileiros:
 
 ```
-$ nest g resource cities --no-spec
+$ nest g resource core/cities --no-spec
    ? What transport layer do you use? REST API
    ? Would you like to generate CRUD entry points? Yes
 ```
@@ -391,5 +400,134 @@ export class CitiesController {
 
 **Observação:** Como o ID do estado foi informado na requisição de cadastro/edição, o próprio repositório se encarrega de fazer o vínculo ao registro adequado no banco.
 
+# Funcionalidade de Endereços
 
+Como a entidade de endereço poderá ser compartilhada por outras entidades, não vamos gerar uma funcionalidade de CRUD. Por outro lado, ainda teremos um módulo para abrigar as funcionalidades do endereço.
+
+```
+nest g module core/addresses
+```
+
+### 1. Entidade do banco de dados
+
+Aqui serão incluídas todas as propriedades para caracterizar o endereço:
+* Logradouro
+* Número
+* Complemento
+* Bairro
+* CEP
+* Cidade
+* Tipo
+
+O tipo de endereço será mapeado como um ENUM. Para tanto, precisamos criar o tipo ENUM `AddressType` também. Além disso, será utilizado o relacionamento `um-para-muitos` para especificar a cidade.
+
+```
+import { BaseEntity } from '@shared/entities';
+import { City } from 'src/core/cities/entities/city.entity';
+import { Column, Entity, ManyToOne } from 'typeorm';
+
+export enum AddressType {
+  RESIDENTIAL = 'Residencial',
+  BUSINESS = 'Comercial',
+  FAMILY = 'Família',
+  MAILING = 'Correspondência',
+  OTHER = 'Outro',
+}
+
+@Entity()
+export class Address extends BaseEntity {
+  @Column()
+  street: string;
+
+  @Column({ nullable: true })
+  number: number;
+
+  @Column({ nullable: true })
+  complement: string;
+
+  @Column()
+  district: string;
+
+  @Column()
+  zipcode: string;
+
+  @ManyToOne(() => City, { eager: true })
+  city: City;
+
+  @Column({
+    type: 'varchar',
+    enum: AddressType,
+    default: AddressType.RESIDENTIAL,
+  })
+  type: AddressType;
+}
+```
+
+### 2. Implementar as regras de validação do DTO do método de criação de registros
+
+Na criação de novos registros de usuários serão solicitados todos os dados que compõem o endereço.
+
+```
+import { RelationEntityDto } from '@shared/dto';
+import { Type } from 'class-transformer';
+import {
+  IsDefined,
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  IsNotEmptyObject,
+  IsObject,
+  IsOptional,
+  IsString,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+
+import { AddressType } from '../entities/address.entity';
+
+export class CreateAddressDto {
+  @IsString()
+  @MinLength(3)
+  @IsNotEmpty()
+  street: string;
+
+  @IsOptional()
+  @IsInt()
+  number?: number;
+
+  @IsOptional()
+  @IsString()
+  complement?: string;
+
+  @IsString()
+  @MinLength(3)
+  @IsNotEmpty()
+  district: string;
+
+  @IsString()
+  @MinLength(3)
+  @IsNotEmpty()
+  zipcode: string;
+
+  @IsEnum(AddressType)
+  @IsNotEmpty()
+  type: string;
+
+  @ValidateNested()
+  @Type(() => RelationEntityDto)
+  @IsObject()
+  @IsDefined()
+  @IsNotEmptyObject()
+  city: RelationEntityDto;
+}
+```
+
+### 3. Implementar as regras de validação do DTO do método de edição de registros
+
+Na edição de registros, não precisa ser alterado nada sobre o arquivo padrão criado.
+import { PartialType } from '@nestjs/mapped-types';
+
+import { CreateAddressDto } from './create-address.dto';
+
+export class UpdateCityDto extends PartialType(CreateAddressDto) {}
 
