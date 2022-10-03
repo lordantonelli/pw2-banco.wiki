@@ -561,13 +561,40 @@ export class BankBranchsModule {}
 
 ```
 @ManyToMany(() => Address, { cascade: true, eager: true, onDelete: 'CASCADE' })
-  @JoinTable({ name: 'bank_branch_addresses' })
-  addresses?: Address[];
+@JoinTable({ name: 'bank_branch_addresses' })
+addresses?: Address[];
 ```
 
 Aqui estamos utilizando um relacionamento `@ManyToMany()`, responsável por permitir a criação de vários endereços, aproveitando a tabela de endereços já existente. Esse tipo de relacionamento irá criar uma tabela auxiliar para registrar o vínculo entre agências bancárias e endereços. Assim, deve-se incluir a anotação `@JoinTable()`. O nome da tabela pode ser customizado, informando-o no parâmetro da anotação por meio da propriedade `name`.
 
 Para maiores informações sobre este relacionamento, consulte a [documentação oficial](https://typeorm.io/many-to-many-relations).
 
+### 3. Complementar as regras de validação do DTO do método de criação de registros
+
+```
+@ValidateNested({ each: true })
+@Type(() => CreateAddressDto)
+@IsArray()
+@IsOptional()
+addresses?: Address[];
+```
+
+Como será recebido todos os dados do endereço para ser cadastrado, iremos validar esses dados por meio do DTO `CreateAddressDto`. Assim, objeto de cadastro de agências bancárias poderá também receber as informações de endereço para cadastro. A propriedade `addresses` receberá um _array_ contendo objetos do tipo `CreateAddressDto`.
 
 
+### 4. Alterar o método de cadastro de registros
+
+Como poderemos receber também os dados de endereço agora, temos que criar os objetos do tipo `Address` para compor os dados de endereço do objeto da agência bancária.
+
+```
+create(createBankBranchDto: CreateBankBranchDto): Promise<BankBranch> {
+  const bankBranch = this.repository.create(createBankBranchDto);
+  bankBranch.isActive = true;
+  bankBranch.addresses = [];
+  createBankBranchDto.addresses?.forEach((address) => {
+    bankBranch.addresses.push(this.addressRepository.create(address));
+  });
+
+  return this.repository.save(bankBranch);
+}
+```
