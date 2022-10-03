@@ -257,6 +257,20 @@ export class CreateCityDto {
 }
 ```
 
+A anotação `@Type()` atua em conjunto com a `@ValidateNested()` para fazer a validação do conteúdo da propriedade `state`, uma vez que ela representará um objeto a ser armazenado. Para tanto, a anotação `@Type()` recebe uma função, cujo o retorno é o tipo de dado a ser validado.
+
+No caso de relacionamentos, espera-se receber o identificador (ID) dos objetos que irão compor o objeto principal. Neste caso, tendo em vista que esse objeto será utilizado constantemente, criamos um DTO exclusivo em: `src/shared/dto/relation-entity.dto.ts`.
+
+```
+import { IsInt, IsPositive } from 'class-validator';
+
+export class RelationEntityDto {
+  @IsInt()
+  @IsPositive()
+  id: number;
+}
+```
+
 ### 5. Implementar as regras de validação do DTO do método de edição de registros
 
 Na edição de registros, não precisa ser alterado nada sobre o arquivo padrão criado.
